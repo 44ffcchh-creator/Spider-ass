@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Spider Assistant Pro</title>
+<style>
+:root{--bg:#05060b;--fg:#8d91a3;--accent:#35e8ff;box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:12.5px/1.5 Georgia,monospace,sans-serif;user-select:none}
+#sc{position:absolute;left:0;right:0;top:0;padding:175px 18px 0;max-width:640px;margin:0 auto;will-change:transform;direction:ltr;text-align:left;transition:opacity .3s}
+#sc p{margin:0 0 11px}
+#sc .k{color:#c9cde0;font-weight:bold}
+.box{position:absolute;border:2px solid;border-radius:3px;pointer-events:none;animation:pop .25s ease-out}
+.tag{position:absolute;font:800 10px ui-monospace,Menlo,monospace;color:#000;padding:1px 5px;border-radius:2px;pointer-events:none}
+@keyframes pop{from{opacity:0;transform:scale(1.4)}to{opacity:1;transform:none}}
+canvas{position:fixed;inset:0;z-index:3;pointer-events:none}
+#laser{position:fixed;left:0;top:0;width:1500px;height:10px;margin-left:-750px;margin-top:-5px;z-index:2;pointer-events:none;opacity:0;background:linear-gradient(90deg,transparent,#ff2d6f 30%,#ff2d6f 70%,transparent);box-shadow:0 0 22px #ff2d6f}
+
+.lbl{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:6;background:rgba(255,255,255,.95);color:#111;border-radius:20px;padding:5px 15px;font:800 14px -apple-system,Segoe UI,sans-serif;box-shadow:0 4px 20px rgba(0,0,0,.6);white-space:nowrap}
+#say{position:fixed;top:calc(106px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:6;width:max-content;max-width:90%;text-align:center;color:#fff;background:rgba(18,22,38,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(127,233,255,.35);border-radius:16px;padding:8px 16px;font:600 14px -apple-system,sans-serif;opacity:0;transition:opacity .3s,transform .3s;box-shadow:0 8px 25px rgba(0,0,0,.6)}
+
+#dock{position:fixed;top:calc(48px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:8px;padding:6px 10px;background:rgba(16,19,32,.75);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:24px;max-width:95vw;overflow-x:auto;scrollbar-width:none}
+#dock::-webkit-scrollbar{display:none}
+.app-ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);cursor:pointer;transition:transform .25s,box-shadow .25s,border-color .25s;flex-shrink:0}
+.app-ic svg{width:20px;height:20px;fill:currentColor}
+.app-ic.active{transform:scale(1.18);border-color:var(--c);box-shadow:0 0 18px var(--c);background:rgba(255,255,255,.15)}
+
+#card{position:fixed;z-index:7;left:50%;top:38%;transform:translate(-50%,-50%) scale(.9);width:min(88%,340px);max-height:68vh;overflow:auto;background:rgba(14,17,28,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--accent);border-radius:20px;padding:18px;color:#fff;font-family:-apple-system,Segoe UI,sans-serif;text-align:right;box-shadow:0 0 35px rgba(53,232,255,.25);display:none;opacity:0;transition:opacity .3s,transform .3s}
+#card.show{display:block;opacity:1;transform:translate(-50%,-50%) scale(1);animation:openUp .6s cubic-bezier(.2,1.2,.3,1)}
+@keyframes openUp{from{top:90px;opacity:0;transform:translate(-50%,-50%) scale(.08) rotate(-8deg)}to{top:38%;opacity:1;transform:translate(-50%,-50%) scale(1)}}
+#card .c-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:10px;margin-bottom:12px}
+#card .c-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:10px;color:#000;background:var(--accent)}
+#card .c-body{font-size:13.5px;line-height:1.7;color:#d8dce8}
+#card .c-body b{color:#fff}
+#card .c-close{margin-top:14px;width:100%;padding:8px;border:none;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font:700 13px sans-serif;cursor:pointer}
+.prof{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.av{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 24px sans-serif;color:#fff;background:var(--accent);box-shadow:0 0 18px var(--accent);flex-shrink:0;animation:pl 1.6s 2}
+.openbtn{display:block;text-align:center;text-decoration:none;margin:10px 0;padding:10px;border-radius:12px;font:800 14px sans-serif;color:#000;background:var(--accent);pointer-events:auto}
+.ask{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.2);text-align:center}
+.btnrow{display:flex;gap:10px;margin-top:8px}
+.btnrow button{flex:1;padding:10px;border:none;border-radius:12px;font:800 14px sans-serif;cursor:pointer}
+.by{background:#1fff7a;color:#000}.bn{background:rgba(255,255,255,.14);color:#fff}
+#term{direction:ltr;text-align:left;background:#000;border:1px solid #1fff7a;border-radius:10px;padding:10px;font:12px/1.6 ui-monospace,Menlo,monospace;color:#1fff7a;min-height:150px;text-shadow:0 0 6px #1fff7a}
+
+#file{position:fixed;z-index:6;display:none;pointer-events:none;font:600 13px -apple-system,sans-serif;color:#111;text-align:center}
+#file .ic{font-size:30px}#file .cd{display:none;background:#fff;border-radius:12px;padding:10px 16px;box-shadow:0 0 24px #7fe9ff}
+#file.big .ic{display:none}#file.big .cd{display:block}
+
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;gap:8px;width:min(92%,430px);direction:rtl}
+#bar input{flex:1;background:rgba(18,20,31,.9);backdrop-filter:blur(10px);color:#fff;border:1px solid #2a2d40;border-radius:22px;padding:11px 16px;font:16px -apple-system,sans-serif;outline:0}
+#bar input:focus{border-color:#7fe9ff}
+#mic{background:#12141f;border:1px solid #2a2d40;border-radius:50%;width:46px;height:46px;font-size:20px;color:#fff;cursor:pointer;flex-shrink:0}
+#mic.on{background:#ff2d6f;box-shadow:0 0 18px #ff2d6f;animation:pl 1.2s infinite}
+@keyframes pl{50%{transform:scale(1.12)}}
+</style>
+</head>
+<body>
+<div class="lbl">🕷️ Spider Assistant</div>
+
+<div id="dock">
+  <div class="app-ic" data-app="google" style="--c:#4285F4;color:#4285F4" title="Google">
+    <svg viewBox="0 0 24 24"><path d="M12.24 10.285V14.4h6.806c-.275 1.765-2.056 5.174-6.806 5.174-4.095 0-7.439-3.389-7.439-7.574s3.345-7.574 7.439-7.574c2.33 0 3.891.989 4.785 1.849l3.254-3.138C18.189 1.186 15.479 0 12.24 0c-6.635 0-12 5.365-12 12s5.365 12 12 12c6.926 0 11.52-4.869 11.52-11.726 0-.788-.085-1.39-.189-1.989H12.24z"/></svg>
+  </div>
+  <div class="app-ic" data-app="insta" style="--c:#E1306C;color:#E1306C" title="Instagram">
+    <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+  </div>
+  <div class="app-ic" data-app="facebook" style="--c:#1877F2;color:#1877F2" title="Facebook">
+    <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+  </div>
+  <div class="app-ic" data-app="whatsapp" style="--c:#25D366;color:#25D366" title="WhatsApp">
+    <svg viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12z"/></svg>
+  </div>
+  <div class="app-ic" data-app="threads" style="--c:#ffffff;color:#ffffff" title="Threads">
+    <svg viewBox="0 0 24 24"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32l-1.757-1.182c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221Z"/></svg>
+  </div>
+  <div class="app-ic" data-app="snapchat" style="--c:#FFFC00;color:#FFFC00" title="Snapchat">
+    <svg viewBox="0 0 24 24"><path d="M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301.165-.088.344-.104.464-.104.182 0 .359.029.509.09.45.149.734.479.734.838.015.449-.39.839-1.213 1.168-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509 0 .075-.015.149-.045.225-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03c-.135 0-.313-.031-.538-.074-.36-.075-.765-.135-1.273-.135-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884-.314-.045-.629-.074-.928-.074-.54 0-.958.089-1.272.149-.211.043-.391.074-.54.074-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226-.031-.063-.052-.15-.055-.225-.015-.243.165-.465.42-.509 3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809-.121-.029-.24-.074-.346-.119-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z"/></svg>
+  </div>
+  <div class="app-ic" data-app="telegram" style="--c:#26A5E4;color:#26A5E4" title="Telegram">
+    <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+  </div>
+</div>
+
+<div id="say"></div>
+
+<div id="card">
+  <div class="c-head">
+    <span id="c-title" style="font-weight:800;font-size:15px">نتيجة الفحص</span>
+    <span id="c-badge" class="c-badge">INSTAGRAM</span>
+  </div>
+  <div id="c-body" class="c-body"></div>
+  <button class="c-close" onclick="closeCard()">إغلاق النتيجة ✕</button>
+</div>
+
+<div id="file"><div class="ic">📄</div><div class="cd"><b id="fn"></b><br><span>ملقتش حاجة بالاسم ده.</span></div></div>
+<div id="sc"></div>
+<div id="laser"></div>
+<div id="bar">
+  <input id="ti" placeholder='قول أو اكتب: "ابحث عن عمرو عرفة على انستا"' autocomplete="off">
+  <button id="mic" aria-label="mic">🎤</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+var VOICES={
+  1:'https://files.catbox.moe/n8bpir.mp3',
+  2:'https://files.catbox.moe/wpfwef.mp3',
+  3:'https://files.catbox.moe/54vmp2.mp3',
+  4:'https://files.catbox.moe/yg1lnd.mp3',
+  5:'https://files.catbox.moe/n329ff.mp3',
+  6:'https://files.catbox.moe/nkmn27.mp3',
+  7:'https://files.catbox.moe/t7e4fm.mp3',
+  8:'https://files.catbox.moe/cvz1ck.mp3',
+  9:'https://files.catbox.moe/tlxj6j.mp3',
+  10:'https://files.catbox.moe/9b7vca.mp3',
+  11:'https://files.catbox.moe/9b7vca.mp3',
+  12:'https://files.catbox.moe/fi9ul9.mp3',
+  13:'https://files.catbox.moe/v4ln54.mp3',
+  14:'https://files.catbox.moe/04bp02.mp3',
+  15:'https://files.catbox.moe/ud72vs.mp3',
+  16:'https://files.catbox.moe/70abpl.mp3'
+};
+var audioBank={},curAudio=null;
+Object.keys(VOICES).forEach(function(k){var a=new Audio(VOICES[k]);a.preload='auto';audioBank[k]=a});
+
+/* ===== قاعدة الأشخاص: ضيف هنا أي حد جديد ===== */
+var PEOPLE=[
+  {display:'عمرو عرفة',handle:'arafa9256',
+   aliases:['عمرو عرفة','عمرو','عرفة','amr arafa','amr','amro','arafa','arafa9256'],
+   acc:{
+    insta:{url:'https://www.instagram.com/arafa9256?lqvp=bmN4b3drbjA0dTN0',label:'@arafa9256'},
+    facebook:{url:'https://www.facebook.com/share/1BhahhNAf1/?mibextid=wwXIfr',label:'عمرو عرفة'},
+    whatsapp:{url:'https://wa.me/201276230311',label:'+20 127 623 0311'}
+   }}
+];
+function norm(s){return String(s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim()}
+function findPerson(t){
+  var n=norm(t);if(n.length<3)return null;
+  for(var i=0;i<PEOPLE.length;i++){
+    for(var j=0;j<PEOPLE[i].aliases.length;j++){
+      var a=norm(PEOPLE[i].aliases[j]);
+      if(a.length>=3&&(n.indexOf(a)>=0||a.indexOf(n)>=0))return PEOPLE[i];
+    }
+  }
+  return null;
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+var APPS={
+  google:{name:'Google',ar:'جوجل',color:'#4285F4',tags:['URL','INDEX','META','CACHE'],lines:[
+    'GET /search?q={Q}&hl=ar-EG HTTP/2',
+    'IndexNode: google-eg-cairo-04.net/profile/{U}',
+    'MetaGraph: Verified Entity "{N}" (Score: 98.4%)',
+    'CacheDump: Public records & linked domains synced'
+  ]},
+  insta:{name:'Instagram',ar:'إنستغرام',color:'#E1306C',tags:['USER','BIO','REEL','STORY'],lines:[
+    'GRAPH_API // i.instagram.com/api/v1/users/{U}/info',
+    'ProfileHandle: @{U} | Status: Active_Node',
+    'MediaScan: Scanning reels, highlights & tagged_photos',
+    'BioExtract: "{N}" — Connected to 3 mutual clusters'
+  ]},
+  facebook:{name:'Facebook',ar:'فيسبوك',color:'#1877F2',tags:['FB_ID','POST','FRIEND','PAGE'],lines:[
+    'MBASIC_NODE // graph.facebook.com/v20.0/{U}',
+    'EntityMatch: {N} (UID: 100084920193)',
+    'TimelineCrawl: Public posts, check-ins & pages indexed',
+    'NetworkGraph: Mutual connections & groups mapped'
+  ]},
+  whatsapp:{name:'WhatsApp',ar:'واتساب',color:'#25D366',tags:['WA_JID','STATUS','ONLINE','KEY'],lines:[
+    'WA_PROTO // s.whatsapp.net/jid/{U}@c.us',
+    'PresencePing: "{N}" — Last seen node responded',
+    'EndToEndKey: Public identity hash verified',
+    'AboutInfo: "Available" | Business_Flag: False'
+  ]},
+  threads:{name:'Threads',ar:'ثريدز',color:'#ffffff',tags:['THREAD','REPLY','POST','ID'],lines:[
+    'THREADS_NET // www.threads.net/@{U}',
+    'TextStream: Fetching recent threads & replies for "{N}"',
+    'FediverseLink: ActivityPub bridge active',
+    'EngagementScan: Top mentions & reposts extracted'
+  ]},
+  snapchat:{name:'Snapchat',ar:'سناب شات',color:'#FFFC00',tags:['SNAP','BITMOJI','STREAK','MAP'],lines:[
+    'SNAP_CORE // app.snapchat.com/add/{U}',
+    'BitmojiRender: Avatar mesh loaded for "{N}"',
+    'SnapScore: +42,810 | Streak_Status: Active',
+    'StoryNode: Spotlight & public snaps scanned'
+  ]},
+  telegram:{name:'Telegram',ar:'تيليجرام',color:'#26A5E4',tags:['TG_USER','CHANNEL','BIO','ID'],lines:[
+    'MTPROTO // t.me/{U} (DC4_EUROPE)',
+    'PeerResolve: "{N}" (@{U}) — User_ID: 619402811',
+    'BioScanner: Checking linked channels & common groups',
+    'StatusPing: Recently online via mobile client'
+  ]}
+};
+
+var sc=document.getElementById('sc');
+function d(n){var x="";for(var i=0;i<n;i++)x+=Math.floor(Math.random()*10);return x}
+
+function fillDefaultCode(){
+  var A=["Costa-Neto, E.M.","Grabowski, N.T.","Vetter, R.S.","Hannum, C.","Díaz, J.H.","Nishioka, S.","Forster, L.","Hinman, M.B."],
+      T=["Edible arachnids worldwide","Medical aspects of spider bites","Spider mythology across the world","Silk dragline properties in arthropods"],
+      J=["Journal of Insects as Food","Am. J. Trop. Med. Hyg.","J. Med. Entomol.","Ramus 3 (2)"];
+  var s="",r=function(n){return Math.floor(Math.random()*n)};
+  for(var n=100;n<260;n++){
+    s+='<p>'+n+'. ^ '+A[r(A.length)]+' ('+(1987+r(35))+'). <span class="k" data-l="TITLE" data-c="#3dffa0">“'+T[r(T.length)]+'”</span> <i>'+J[r(J.length)]+'</i> '+(n%2?'<span class="k" data-l="DOI" data-c="#35e8ff">doi:10.'+d(4)+'/'+d(5)+'</span> ':'')+(n%3==0?'<span class="k" data-l="PMID" data-c="#ff3ad8">PMID '+d(8)+'</span>':'')+'</p>';
+  }
+  sc.innerHTML=s;
+}
+
+function fillAppCode(appKey,targetName){
+  var app=APPS[appKey]||APPS.google;
+  var p=findPerson(targetName);
+  var handle=(p&&p.handle)||targetName.replace(/\s+/g,'_').toLowerCase();
+  var safeN=esc(targetName);
+  var s="";
+  for(var n=1;n<=140;n++){
+    var line=app.lines[n%app.lines.length].replace(/\{N\}/g,safeN).replace(/\{U\}/g,esc(handle)).replace(/\{Q\}/g,encodeURIComponent(targetName));
+    var tag=app.tags[n%app.tags.length];
+    s+='<p>['+app.name.toUpperCase()+'::'+String(n).padStart(3,'0')+'] <span class="k" data-l="'+tag+'" data-c="'+app.color+'">'+line+'</span> // hash:'+d(6)+'</p>';
+  }
+  sc.innerHTML=s;
+  off=0;dets.forEach(function(q){q.bx.remove();q.tg.remove()});dets=[];tgt=null;
+}
+fillDefaultCode();
+
+var W=innerWidth,H=innerHeight;
+var ren=new THREE.WebGLRenderer({alpha:true,antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(W,H);document.body.appendChild(ren.domElement);
+var scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,W/H,1,5000);
+function fit(){W=innerWidth;H=innerHeight;ren.setSize(W,H);cam.aspect=W/H;cam.position.z=(H/2)/Math.tan(cam.fov*Math.PI/360);cam.updateProjectionMatrix()}
+fit();addEventListener('resize',fit);
+var X=function(x,y,z){return new THREE.Vector3(x-W/2,-(y-H/2),z||0)};
+var grp=new THREE.Group();scene.add(grp);
+var legG=new THREE.BufferGeometry();legG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(8*4*3),3));
+grp.add(new THREE.LineSegments(legG,new THREE.LineBasicMaterial({color:0x9ff3ff,blending:THREE.AdditiveBlending,transparent:true})));
+var ptG=new THREE.BufferGeometry();ptG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(26*3),3));
+grp.add(new THREE.Points(ptG,new THREE.PointsMaterial({color:0xffffff,size:6,sizeAttenuation:false})));
+var abMat=new THREE.MeshBasicMaterial({color:0xff5ad0,wireframe:true,transparent:true,opacity:.9});
+var hdMat=new THREE.MeshBasicMaterial({color:0x7fe9ff,wireframe:true});
+var ab=new THREE.Mesh(new THREE.IcosahedronGeometry(16,1),abMat),hd=new THREE.Mesh(new THREE.IcosahedronGeometry(9,1),hdMat);
+ab.scale.set(1.35,1,.9);grp.add(ab,hd);
+var webG=new THREE.BufferGeometry();webG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(80*2*3),3));webG.setDrawRange(0,0);
+scene.add(new THREE.LineSegments(webG,new THREE.LineBasicMaterial({color:0xaab8ff,transparent:true,opacity:.55,blending:THREE.AdditiveBlending})));
+var nodeG=new THREE.BufferGeometry();nodeG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(60*3),3));nodeG.setDrawRange(0,0);
+scene.add(new THREE.Points(nodeG,new THREE.PointsMaterial({color:0xffffff,size:5,sizeAttenuation:false})));
+
+var body={x:W/2,y:H*.6},vel={x:0,y:0},head=-1.5,hs=-1.5,legs=[],ang=[.55,1.05,1.7,2.4];
+for(var i=0;i<8;i++){var side=i<4?1:-1;legs.push({a:side*ang[i%4],tip:{x:body.x,y:body.y},from:null,to:null,t:1,z:0})}
+
+var off=0,dets=[],tgt=null,wait=0,run=true,last=performance.now(),laser=document.getElementById('laser'),
+    mode='crawl',mt=0,fc=0,faceT=0,jz=0,scaleS=1,asleep=false,carry=false,proj='',
+    ptr={x:innerWidth/2,y:innerHeight/2},fileEl=document.getElementById('file'),sayEl=document.getElementById('say');
+
+var chatState=null;
+var activeApp=null;
+var searchTarget='';
+var pendingName='';
+var resumed=false;
+var termTimer=null;
+var iconGoal={x:W/2,y:100};
+
+function highlightIcon(appKey){
+  document.querySelectorAll('.app-ic').forEach(function(el){
+    el.classList.toggle('active',el.dataset.app===appKey);
+  });
+  var app=APPS[appKey];
+  if(app){
+    abMat.color.set(app.color);
+    laser.style.background='linear-gradient(90deg,transparent,'+app.color+' 30%,'+app.color+' 70%,transparent)';
+    laser.style.boxShadow='0 0 22px '+app.color;
+  }else{
+    abMat.color.set('#ff5ad0');
+    laser.style.background='linear-gradient(90deg,transparent,#ff2d6f 30%,#ff2d6f 70%,transparent)';
+    laser.style.boxShadow='0 0 22px #ff2d6f';
+  }
+}
+
+window.closeCard=function(){
+  clearInterval(termTimer);
+  var card=document.getElementById('card');
+  card.classList.remove('show');
+  setTimeout(function(){if(!card.classList.contains('show'))card.style.display='none'},250);
+};
+
+function openCard(){
+  var card=document.getElementById('card');
+  card.classList.remove('show');
+  card.style.display='block';
+  void card.offsetWidth;
+  card.classList.add('show');
+}
+
+function showResultCard(appKey,targetName,noAsk){
+  var app=APPS[appKey]||APPS.google;
+  var p=findPerson(targetName);
+  var acc=p&&p.acc[appKey];
+  var card=document.getElementById('card');
+  card.style.setProperty('--accent',app.color);
+  var badge=document.getElementById('c-badge');
+  badge.textContent=app.name.toUpperCase();
+  badge.style.background=app.color;
+  badge.style.color=(appKey==='snapchat'||appKey==='threads')?'#000':'#fff';
+  document.getElementById('c-title').textContent='نتيجة الفحص';
+  var html;
+  if(acc){
+    var initial=esc((p.display||'?').charAt(0));
+    html='<div class="prof"><div class="av" style="color:'+((appKey==='snapchat'||appKey==='threads')?'#000':'#fff')+'">'+initial+'</div>'+
+      '<div><b>'+esc(p.display)+'</b><br><span style="color:#aab">'+esc(acc.label)+'</span><br><span style="font-size:12px">'+app.ar+' ✅ تم العثور على الحساب</span></div></div>'+
+      '<a class="openbtn" href="'+acc.url+'" target="_blank" rel="noopener">فتح الحساب على '+app.ar+' ↗</a>';
+    if(!noAsk){
+      html+='<div class="ask"><b>عايزني أهكره؟ 😈</b><div class="btnrow"><button class="by" onclick="hackYes()">ماشي</button><button class="bn" onclick="hackNo()">لأ</button></div></div>';
+    }
+    say('لقيت "'+p.display+'" على '+app.ar+'!',2);
+  }else{
+    html='<div><b>الاسم المستهدف:</b> '+esc(targetName)+'</div>'+
+      '<div><b>المنصة:</b> '+app.ar+' ('+app.name+')</div>'+
+      '<div><b>الحالة:</b> ملقتش حساب بالاسم ده ❌</div>';
+    say('ملقتش "'+targetName+'" على '+app.ar,3);
+  }
+  document.getElementById('c-body').innerHTML=html;
+  openCard();
+}
+
+window.hackYes=function(){
+  var app=APPS[activeApp]||APPS.google;
+  document.getElementById('c-title').textContent='وضع الاختراق (هزار 😄)';
+  document.getElementById('c-body').innerHTML='<div id="term"></div>';
+  var term=document.getElementById('term');
+  var hex=function(n){var s='';for(var i=0;i<n;i++)s+='0123456789abcdef'[Math.floor(Math.random()*16)];return s};
+  var lines=[
+    '> connecting to '+app.name.toLowerCase()+'.com ...',
+    '> bypassing firewall [██████████] 100%',
+    '> injecting payload 0x'+hex(8)+' ...',
+    '> brute_force --user '+(findPerson(searchTarget)||{handle:'target'}).handle,
+    '> trying: 123456 ... 0000 ... qwerty ... ✗',
+    '> token = '+hex(24),
+    '> password = ********',
+    '[✔] ACCESS GRANTED',
+    '// ده هزار بس 😄 مفيش أي اختراق حقيقي'
+  ];
+  var i=0;
+  clearInterval(termTimer);
+  mode='look';mt=9;tgt=null;chatState=null;
+  say('جاري الاختراق… 😎');
+  termTimer=setInterval(function(){
+    if(i>=lines.length){clearInterval(termTimer);return}
+    term.innerHTML+=esc(lines[i])+'<br>';i++;
+  },420);
+};
+
+window.hackNo=function(){
+  closeCard();
+  resumed=true;
+  tgt=null;mode='app_scan';mt=3.5;
+  say('ماشي، أكمل سكان بقى…');
+};
+
+function endMode(){mode='crawl';faceT=0;jz=0;scaleS=1}
+function pick(){var ks=sc.querySelectorAll('.k'),best=[];
+ for(var i=0;i<ks.length;i++){var b=ks[i].getBoundingClientRect();if(b.top>180&&b.bottom<H-80&&!ks[i]._d)best.push(ks[i])}
+ return best.length?best[Math.floor(Math.random()*Math.min(best.length,10))]:null}
+
+function detect(el){el._d=1;var c=el.dataset.c,sb=sc.getBoundingClientRect(),b=el.getBoundingClientRect();
+ var bx=document.createElement('div');bx.className='box';bx.style.cssText='left:'+(b.left-sb.left-3)+'px;top:'+(b.top-sb.top-2)+'px;width:'+(b.width+6)+'px;height:'+(b.height+4)+'px;border-color:'+c+';box-shadow:0 0 10px '+c;
+ var tg=document.createElement('div');tg.className='tag';tg.textContent=el.dataset.l;tg.style.background=c;tg.style.left=(b.left-sb.left)+'px';tg.style.top=(b.top-sb.top-14)+'px';
+ sc.appendChild(bx);sc.appendChild(tg);dets.push({el:el,bx:bx,tg:tg});if(dets.length>26){var o=dets.shift();o.bx.remove();o.tg.remove()}
+ laser.style.left=body.x+'px';laser.style.top=body.y+'px';
+ laser.animate([{opacity:0,transform:'rotate(52deg) scaleX(.2)'},{opacity:.95,transform:'rotate(52deg) scaleX(1)',offset:.3},{opacity:0,transform:'rotate(52deg) scaleX(1)'}],{duration:700,easing:'ease-out'})}
+
+function cen(el){var b=el.getBoundingClientRect();return{x:b.left+b.width/2,y:b.top+b.height/2}}
+
+function frame(now){requestAnimationFrame(frame);var dt=Math.min((now-last)/1000,.05);last=now;if(!run)return;
+ off+=(mode==='app_scan'?68:34)*dt;sc.style.transform='translateY('+(-off)+'px)';
+ if(off>sc.scrollHeight-H){off=0;dets.forEach(function(q){q.bx.remove();q.tg.remove()});dets=[];sc.querySelectorAll('.k').forEach(function(k){k._d=0})}
+ if(wait>0)wait-=dt;mt-=dt;asleep=mode=='sleep';
+ var vx=0,vy=0,goal=null,sp0=320,wave=false,spinning=false,ho=null,R=62,cx=W/2,cy=H*.62,targetScale=1;
+
+ if(mode=='crawl'){if(!tgt&&wait<=0)tgt=pick();if(tgt){var c=cen(tgt);goal=c;if(Math.hypot(c.x-body.x,c.y-body.y)<16){detect(tgt);tgt=null;wait=.32;goal=null}}}
+ else if(mode=='look'){goal={x:cx,y:cy};ho=-Math.PI/2;faceT=1;wave=true;if(mt<=0&&!chatState)endMode()}
+ else if(mode=='enter_icon'){
+   goal=iconGoal;sp0=460;
+   var dist=Math.hypot(iconGoal.x-body.x,iconGoal.y-body.y);
+   if(dist<90)targetScale=Math.max(.12,dist/90);
+   if(dist<18){
+     mode='inside_icon';mt=.75;targetScale=.05;
+     fillAppCode(activeApp,searchTarget);
+   }
+ }
+ else if(mode=='inside_icon'){
+   body.x=iconGoal.x;body.y=iconGoal.y;targetScale=.05;
+   if(mt<=0){
+     mode='app_scan';mt=4.8;targetScale=1;
+     body.x=cx;body.y=H*.35;
+     say('بفحص بيانات "'+searchTarget+'" جوه '+APPS[activeApp].ar+'…',1);
+   }
+ }
+ else if(mode=='app_scan'){
+   if(!tgt&&wait<=0)tgt=pick();
+   if(tgt){var c2=cen(tgt);goal=c2;if(Math.hypot(c2.x-body.x,c2.y-body.y)<18){detect(tgt);tgt=null;wait=.18;goal=null}}
+   if(mt<=0){
+     mode='look';mt=4;
+     showResultCard(activeApp,searchTarget,resumed);
+   }
+ }
+ else if(mode=='leave'){goal={x:W+200,y:H*.7};if(body.x>W+120){mode='away';mt=2.2}}
+ else if(mode=='away'){if(mt<=0){mode='back';carry=true;fileEl.className='';fileEl.style.display='block'}}
+ else if(mode=='back'){goal={x:cx,y:cy};if(Math.hypot(cx-body.x,cy-body.y)<20){mode='show';mt=5;showFile()}}
+ else if(mode=='show'){ho=-Math.PI/2;faceT=1;wave=true;if(mt<=0){carry=false;fileEl.style.display='none';fileEl.className='';endMode()}}
+ else if(mode=='dance'){body.x=cx+Math.cos(now/350)*80;body.y=cy+Math.sin(now/350)*40;vel.x=vel.y=0;hs+=dt*7;spinning=true;wave=Math.floor(now/300)%2==0;if(mt<=0)endMode()}
+ else if(mode=='jump'){jz=Math.sin(Math.PI*Math.max(0,1-mt/.9))*170;if(mt<=0)endMode()}
+ else if(mode=='sleep'){R=24;faceT=0}
+ else if(mode=='follow'){goal={x:ptr.x,y:ptr.y}}
+
+ if(goal){var dx=goal.x-body.x,dy=goal.y-body.y,dd=Math.hypot(dx,dy);if(dd>6){var sp=Math.min(sp0,dd*3.2+70);vx=dx/dd*sp;vy=dy/dd*sp}}
+ vel.x+=(vx-vel.x)*Math.min(1,dt*6);vel.y+=(vy-vel.y)*Math.min(1,dt*6);
+ if(!spinning){body.x+=vel.x*dt;body.y+=vel.y*dt}
+ var spd=Math.hypot(vel.x,vel.y);if(ho!==null)head=ho;else if(spd>20)head=Math.atan2(vel.y,vel.x);
+ if(!spinning){var da=Math.atan2(Math.sin(head-hs),Math.cos(head-hs));hs+=da*Math.min(1,dt*8)}
+ fc+=(faceT-fc)*Math.min(1,dt*4);
+ scaleS+=(targetScale-scaleS)*Math.min(1,dt*10);
+
+ if(carry&&mode!='show'){fileEl.style.left=(body.x-14)+'px';fileEl.style.top=(body.y-85)+'px';fileEl.style.transform='none'}
+ var cs=Math.cos(hs),sn=Math.sin(hs);
+ legs.forEach(function(l,i){var aa=hs+l.a,ix=body.x+Math.cos(aa)*R*scaleS+vel.x*.22,iy=body.y+Math.sin(aa)*R*scaleS+vel.y*.22;
+  if(l.t<1){l.t=Math.min(1,l.t+dt*7);var e=l.t;l.tip.x=l.from.x+(l.to.x-l.from.x)*e;l.tip.y=l.from.y+(l.to.y-l.from.y)*e;l.z=Math.sin(Math.PI*e)*26*scaleS}
+  else{l.z=(wave&&Math.abs(l.a)<.8)?(30+Math.sin(now/110+l.a*5)*16)*scaleS:0;if(!asleep&&!wave&&Math.hypot(ix-l.tip.x,iy-l.tip.y)>34*scaleS&&((i+Math.floor(now/160))%2==0)){l.from={x:l.tip.x,y:l.tip.y};l.to={x:ix,y:iy};l.t=0}}});
+ var bp=X(body.x,body.y,0);grp.position.copy(bp);grp.position.z=jz;grp.rotation.x=.55+fc*.75;grp.scale.setScalar(scaleS);
+ var lp=legG.attributes.position.array,pp=ptG.attributes.position.array,k=0,m=0,bob=Math.sin(now/120)*2;
+ legs.forEach(function(l){var aa=hs+l.a,hip=new THREE.Vector3(Math.cos(aa)*12,-Math.sin(aa)*12,14+bob),tip=X(l.tip.x,l.tip.y,l.z).sub(bp).divideScalar(Math.max(.05,scaleS)),
+  kn=new THREE.Vector3((hip.x+tip.x)/2+Math.cos(aa)*14,(hip.y+tip.y)/2-Math.sin(aa)*14,48+l.z*.6);
+  [hip,kn,kn,tip].forEach(function(v){lp[k++]=v.x;lp[k++]=v.y;lp[k++]=v.z});
+  [hip,kn,tip].forEach(function(v){pp[m++]=v.x;pp[m++]=v.y;pp[m++]=v.z})});
+ pp[m++]=0;pp[m++]=0;pp[m++]=14;legG.attributes.position.needsUpdate=ptG.attributes.position.needsUpdate=true;ptG.setDrawRange(0,25);
+ ab.position.set(-cs*17,sn*17,16+bob);ab.rotation.z=-hs;hd.position.set(cs*14,-sn*14,16+bob);hd.rotation.y=now/400;ab.rotation.y=now/700;
+
+ var wp=webG.attributes.position.array,w=0,np=nodeG.attributes.position.array,n=0,prev=null,L=dets.length;
+ dets.forEach(function(q,i){var c=cen(q.el);var v=X(c.x,c.y,2);
+  np[n++]=v.x;np[n++]=v.y;np[n++]=v.z;
+  if(prev&&w<79*6){wp[w++]=prev.x;wp[w++]=prev.y;wp[w++]=prev.z;wp[w++]=v.x;wp[w++]=v.y;wp[w++]=v.z}
+  if(i>=L-3&&w<79*6){wp[w++]=bp.x;wp[w++]=bp.y;wp[w++]=10;wp[w++]=v.x;wp[w++]=v.y;wp[w++]=v.z}
+  prev=v});
+ webG.attributes.position.needsUpdate=nodeG.attributes.position.needsUpdate=true;webG.setDrawRange(0,w/3);nodeG.setDrawRange(0,Math.min(n/3,60));
+ ren.render(scene,cam)}
+requestAnimationFrame(frame);
+
+function say(t,voiceId){
+  sayEl.textContent=t;
+  sayEl.style.opacity=1;
+  clearTimeout(say.h);
+  say.h=setTimeout(function(){sayEl.style.opacity=0},4800);
+  if(voiceId&&audioBank[voiceId]){
+    if(curAudio){curAudio.pause();curAudio.currentTime=0}
+    curAudio=audioBank[voiceId];
+    curAudio.currentTime=0;
+    curAudio.play().catch(function(){});
+  }
+}
+
+function showFile(){document.getElementById('fn').textContent='📄 project'+(proj?'_'+proj:'')+'.txt';fileEl.className='big';fileEl.style.display='block';fileEl.style.left=(W/2)+'px';fileEl.style.top=(H*.3)+'px';fileEl.style.transform='translateX(-50%)';say("ملقتش حاجة بالاسم ده.",3)}
+
+function startAppSearch(appKey,targetName){
+  closeCard();
+  var p=findPerson(targetName);
+  if(p)targetName=p.display;
+  activeApp=appKey;
+  searchTarget=targetName;
+  chatState=null;pendingName='';resumed=false;
+  highlightIcon(appKey);
+  var icEl=document.querySelector('.app-ic[data-app="'+appKey+'"]');
+  if(icEl){
+    var b=icEl.getBoundingClientRect();
+    iconGoal={x:b.left+b.width/2,y:b.top+b.height/2};
+  }
+  tgt=null;mode='enter_icon';
+  say('تمام، داخل على '+APPS[appKey].ar+' أدور على "'+targetName+'"…',4);
+}
+
+function detectApp(tx){
+  if(/انستا|إنستا|انستغرام|انستقرام|insta/.test(tx))return 'insta';
+  if(/فيس|فيسبوك|فيس بوك|facebook|fb/.test(tx))return 'facebook';
+  if(/واتس|وتس|واتساب|whatsapp/.test(tx))return 'whatsapp';
+  if(/تليجرام|تلجرام|تيليجرام|telegram/.test(tx))return 'telegram';
+  if(/سناب|اسناب|سناب شات|snap/.test(tx))return 'snapchat';
+  if(/ثريد|ثريدز|تريد|threads/.test(tx))return 'threads';
+  if(/جوجل|غوغل|google/.test(tx))return 'google';
+  return null;
+}
+
+document.querySelectorAll('.app-ic').forEach(function(el){
+  el.onclick=function(){
+    var k=el.dataset.app;
+    if(pendingName){startAppSearch(k,pendingName);return}
+    activeApp=k;highlightIcon(k);chatState='ask_name';
+    mode='look';mt=15;tgt=null;
+    say('اسمه إيه اللي عايز تدور عليه في '+APPS[k].ar+'؟',5);
+  };
+});
+
+function cmd(raw){
+  var tx=raw.trim();if(!tx)return;
+  var low=tx.toLowerCase();
+
+  if(/^(الغاء|إلغاء|كنسل|خلاص|سيبك|cancel|stop)$/.test(low)){
+    chatState=null;pendingName='';highlightIcon(null);closeCard();endMode();
+    say('تمام، رجعت للوضع العادي.',6);return;
+  }
+
+  if(chatState==='ask_name'&&activeApp){
+    var cleanName=tx.replace(/^((عايز|عاوز|اكونت|أكونت|حساب|اسمه|اسمها|اسمو|هو|هي|دور على|ابحث عن|ابحث لي عن|ابحث|عن)\s+)+/i,'').trim();
+    if(!cleanName)cleanName=tx;
+    startAppSearch(activeApp,cleanName);
+    return;
+  }
+
+  var foundApp=detectApp(low);
+  var person=findPerson(low);
+  var isSearchIntent=/ابحث|دور|فحص|اسكان|سكان|هات|شوف|عايز|عاوز|اكونت|أكونت|حساب|search|find|scan/.test(low);
+
+  if(foundApp&&person&&isSearchIntent){
+    startAppSearch(foundApp,person.display);return;
+  }
+  if(!foundApp&&person&&isSearchIntent){
+    pendingName=person.display;chatState=null;
+    mode='look';mt=12;tgt=null;
+    say('تمام، دور على "'+person.display+'" في أنهي تطبيق؟ دوس على الأيقونة');return;
+  }
+
+  if(foundApp&&(isSearchIntent||/حد|شخص|صفحة/.test(low))){
+    activeApp=foundApp;
+    highlightIcon(foundApp);
+    var inlineMatch=tx.match(/(?:عن|على|علي)\s+(.+?)\s+(?:على|علي|في|ف|ب)\s*(?:انستا|إنستا|انستغرام|فيس|فيسبوك|واتس|وتس|واتساب|تليجرام|تلجرام|سناب|اسناب|ثريد|ثريدز|جوجل|insta|facebook|whatsapp|telegram|snapchat|threads|google)/i);
+    if(inlineMatch&&inlineMatch[1]&&!/^(حد|شخص|واحد)$/.test(inlineMatch[1].trim())){
+      startAppSearch(foundApp,inlineMatch[1].trim());
+    }else{
+      chatState='ask_name';
+      mode='look';mt=15;tgt=null;
+      say('اسمه إيه؟',7);
+    }
+    return;
+  }
+
+  if(/رجع|اطلع بره|الرئيسية|الاساسي|الأساسي|reset|home/.test(low)){
+    highlightIcon(null);closeCard();fillDefaultCode();endMode();
+    say('رجعت للوضع الأساسي.',8);return;
+  }
+
+  var m;
+  if(m=low.match(/find (?:your |the )?project\s*(\w+)?/)){proj=m[1]||'';tgt=null;mode='leave';say('ثواني وراجع…',9)}
+  else if(/ارقص|رقص|dance|party/.test(low)){mode='dance';mt=5;say('اتفرج بقى!',10)}
+  else if(/نط|اقفز|jump|hop/.test(low)){mode='jump';mt=.9;say('هوباا!',11)}
+  else if(/نام|نوم|تصبح على خير|sleep|nap/.test(low)){mode='sleep';tgt=null;say('تصبح على خير… قولي اصحى لما تحتاجني',12)}
+  else if(/اصحى|اصحي|فوق|wake|get up/.test(low)){endMode();say('صباح الفل، أنا جاهز!',13)}
+  else if(/تعالى|تعالي|الحقني|امشي ورايا|follow|come here/.test(low)){mode='follow';tgt=null;say('ماشي ورا صباعك 👆',14)}
+  else if(/اسكان|سكان|افحص|دور|scan|search|crawl/.test(low)){endMode();say('بفحص الصفحة…',15)}
+  else if(/(يا\s*سبايدر|سبايدر|يا\s*عنكبوت|عنكبوت)|(hey|hi|hello|ok)[ ,]*(spider|spyder)|spider/.test(low)){mode='look';mt=9;tgt=null;say('أيوة، سامعك… تحب أعمل إيه؟',16)}
+  else say('جرب تقولي: "ابحث عن عمرو عرفة على انستا" أو "ارقص" أو "نط"');
+}
+
+addEventListener('pointermove',function(e){ptr.x=e.clientX;ptr.y=e.clientY});
+addEventListener('pointerdown',function(e){ptr.x=e.clientX;ptr.y=e.clientY});
+
+var ti=document.getElementById('ti'),mic=document.getElementById('mic'),SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec,on=false;
+ti.onkeydown=function(e){if(e.key=='Enter'){cmd(ti.value);ti.value=''}};
+mic.onclick=function(){
+  if(on){on=false;rec.stop();mic.className='';return}
+  if(!SR){say('المتصفح مش بيدعم المايك — اكتب الأمر تحت');return}
+  rec=new SR();rec.continuous=true;rec.interimResults=false;rec.lang='ar-EG';
+  rec.onresult=function(e){for(var i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)cmd(e.results[i][0].transcript)};
+  rec.onend=function(){if(on)try{rec.start()}catch(_){}};
+  rec.onerror=function(e){if(e.error=='not-allowed'||e.error=='service-not-allowed'){on=false;mic.className='';say('المايك مقفول — اكتب الأمر تحت')}};
+  on=true;rec.start();mic.className='on';say('سامعك… قولي "ابحث عن عمرو عرفة على انستا"');
+};
+say('اضغط 🎤 وقولي: "ابحث عن عمرو عرفة على انستا"');
+})();
+</script>
+</body>
+</html>
